@@ -91,4 +91,49 @@ export function handleRead(
   return { kind: 'ok', body: wrap(op, shapes, rec), record: rec };
 }
 
+export function handleUpdate(
+  op: OperationDescriptor,
+  shapes: ShapeTable,
+  store: StateStore,
+  input: Record<string, unknown>,
+): LifecycleResult {
+  if (!op.resource) throw new Error(`operation ${op.id} has no resource`);
+  const id = extractIdentifier(op, shapes, input);
+  if (!id) return { kind: 'notFound', resource: op.resource };
+  const existing = store.get(op.resource, id);
+  if (existing === undefined) return { kind: 'notFound', resource: op.resource, id };
+  const merged: Record<string, unknown> = { ...(existing as Record<string, unknown>) };
+  for (const [k, v] of Object.entries(input)) {
+    if (v !== undefined) merged[k] = v;
+  }
+  store.put(op.resource, id, merged);
+  return { kind: 'ok', body: wrap(op, shapes, merged), record: merged };
+}
+
+export function handleDelete(
+  op: OperationDescriptor,
+  shapes: ShapeTable,
+  store: StateStore,
+  input: Record<string, unknown>,
+): LifecycleResult {
+  if (!op.resource) throw new Error(`operation ${op.id} has no resource`);
+  const id = extractIdentifier(op, shapes, input);
+  if (!id) return { kind: 'notFound', resource: op.resource };
+  const removed = store.delete(op.resource, id);
+  if (!removed) return { kind: 'notFound', resource: op.resource, id };
+  return { kind: 'ok', body: {}, record: undefined, status: op.http.code };
+}
+
+export function handlePut(
+  op: OperationDescriptor,
+  shapes: ShapeTable,
+  store: StateStore,
+  input: Record<string, unknown>,
+): LifecycleResult {
+  if (!op.resource) throw new Error(`operation ${op.id} has no resource`);
+  const { id, input: inflated } = ensureIdentifier(op, shapes, input);
+  store.put(op.resource, id, inflated);
+  return { kind: 'ok', body: wrap(op, shapes, inflated), record: inflated };
+}
+
 export { wrap as wrapForTest, ensureIdentifier as ensureIdentifierForTest };
