@@ -1,0 +1,94 @@
+import { randomUUID } from 'node:crypto';
+import type { OperationDescriptor } from '../descriptors/operation';
+import type { ShapeTable, StructureDescriptor } from '../descriptors/shape';
+import { extractIdentifier, type Identifier, type StateStore } from './store';
+
+export type LifecycleResult =
+  | { kind: 'ok'; body: unknown; record: unknown; status?: number }
+  | { kind: 'notFound'; resource: string; id?: Identifier }
+  | { kind: 'conflict'; resource: string; id?: Identifier };
+
+function getOutputWrapperMember(op: OperationDescriptor, shapes: ShapeTable, resource: string): string | undefined {
+  const out = shapes[op.output];
+  if (!out || out.kind !== 'structure') return undefined;
+  for (const [name, m] of Object.entries((out as StructureDescriptor).members)) {
+    if (m.target === resource) return name;
+  }
+  return undefined;
+}
+
+function wrap(op: OperationDescriptor, shapes: ShapeTable, record: unknown): unknown {
+  if (!op.resource) return record;
+  const wrapper = getOutputWrapperMember(op, shapes, op.resource);
+  if (!wrapper) return record;
+  return { [wrapper]: record };
+}
+
+function ensureIdentifier(
+  op: OperationDescriptor,
+  shapes: ShapeTable,
+  input: Record<string, unknown>,
+): { id: Identifier; input: Record<string, unknown> } {
+  const explicit = extractIdentifier(op, shapes, input);
+  if (explicit) return { id: explicit, input };
+
+  const resource = op.resource!;
+  const r = shapes[resource];
+  if (!r || r.kind !== 'structure') throw new Error(`resource ${resource} is not a structure`);
+
+  // Check if input contains explicit ID values (even if not in input shape)
+  const explicitFromInput: Identifier = {};
+  for (const [name, m] of Object.entries((r as StructureDescriptor).members)) {
+    if (m.traits.required && m.target === 'smithy.api#String' && (name === 'userId' || /Id$/.test(name))) {
+      const v = input[name];
+      if (v !== undefined && v !== null) {
+        explicitFromInput[name] = String(v);
+      }
+    }
+  }
+  if (Object.keys(explicitFromInput).length > 0) {
+    return { id: explicitFromInput, input };
+  }
+
+  // Generate new IDs
+  const generated: Identifier = {};
+  const newInput: Record<string, unknown> = { ...input };
+  for (const [name, m] of Object.entries((r as StructureDescriptor).members)) {
+    if (m.traits.required && m.target === 'smithy.api#String' && (name === 'userId' || /Id$/.test(name))) {
+      const value = randomUUID();
+      generated[name] = value;
+      newInput[name] = value;
+    }
+  }
+  return { id: generated, input: newInput };
+}
+
+export function handleCreate(
+  op: OperationDescriptor,
+  shapes: ShapeTable,
+  store: StateStore,
+  input: Record<string, unknown>,
+): LifecycleResult {
+  if (!op.resource) throw new Error(`operation ${op.id} has no resource`);
+  const { id, input: inflated } = ensureIdentifier(op, shapes, input);
+  if (store.has(op.resource, id)) return { kind: 'conflict', resource: op.resource, id };
+  const record = inflated;
+  store.put(op.resource, id, record);
+  return { kind: 'ok', body: wrap(op, shapes, record), record };
+}
+
+export function handleRead(
+  op: OperationDescriptor,
+  shapes: ShapeTable,
+  store: StateStore,
+  input: Record<string, unknown>,
+): LifecycleResult {
+  if (!op.resource) throw new Error(`operation ${op.id} has no resource`);
+  const id = extractIdentifier(op, shapes, input);
+  if (!id) return { kind: 'notFound', resource: op.resource };
+  const rec = store.get(op.resource, id);
+  if (rec === undefined) return { kind: 'notFound', resource: op.resource, id };
+  return { kind: 'ok', body: wrap(op, shapes, rec), record: rec };
+}
+
+export { wrap as wrapForTest, ensureIdentifier as ensureIdentifierForTest };
