@@ -168,7 +168,7 @@ export function handleList(
 ): LifecycleResult {
   if (!op.resource) throw new Error(`operation ${op.id} has no resource`);
   const p = op.paginated;
-  const pageSize = (p?.pageSize && (input[p.pageSize] as number | undefined)) ?? DEFAULT_PAGE_SIZE;
+  const pageSize = (p?.pageSize ? (input[p.pageSize] as number | undefined) : undefined) ?? DEFAULT_PAGE_SIZE;
   const tokenField = p?.inputToken;
   const token = tokenField ? (input[tokenField] as string | undefined) : undefined;
   const { offset } = decodeCursor(token);
