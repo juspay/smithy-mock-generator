@@ -56,6 +56,25 @@ describe('StateStore', () => {
     expect(fresh.get('example#User', { userId: 'a' })).toEqual({ userId: 'a', name: 'A' });
   });
 
+  it('import with merge mode preserves existing records', () => {
+    const source = new StateStore();
+    source.put('example#User', { userId: 'a' }, { userId: 'a', name: 'Alice' });
+    store.put('example#User', { userId: 'b' }, { userId: 'b', name: 'Bob' });
+    store.import(source.export(), 'merge');
+    expect(store.list('example#User')).toHaveLength(2);
+    expect(store.get('example#User', { userId: 'a' })).toEqual({ userId: 'a', name: 'Alice' });
+    expect(store.get('example#User', { userId: 'b' })).toEqual({ userId: 'b', name: 'Bob' });
+  });
+
+  it('import with replace mode clears existing records', () => {
+    const source = new StateStore();
+    source.put('example#User', { userId: 'a' }, { userId: 'a', name: 'Alice' });
+    store.put('example#User', { userId: 'b' }, { userId: 'b', name: 'Bob' });
+    store.import(source.export(), 'replace');
+    expect(store.list('example#User')).toHaveLength(1);
+    expect(store.get('example#User', { userId: 'b' })).toBeUndefined();
+  });
+
   it('reset clears all resources', () => {
     store.put('example#User', { userId: 'a' }, { userId: 'a' });
     store.reset();
