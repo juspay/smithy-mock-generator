@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { StateStore } from '../../src/state/store';
 import { handleCreate, handleRead, handleUpdate, handleDelete, handlePut, handleList, type LifecycleResult } from '../../src/state/lifecycle';
 import { encodeCursor } from '../../src/state/paginate';
+import { IdempotencyCache } from '../../src/state/idempotency';
 import { shapes, operations } from '../fixtures/simpleService';
 
 const createUser = operations.find(o => o.id === 'example#CreateUser')!;
@@ -157,5 +158,20 @@ describe('handleList', () => {
       expect(body.users).toHaveLength(20);
       expect(body.nextToken).toBeDefined();
     }
+  });
+});
+
+describe('handleCreate idempotency', () => {
+  it('replays the original record when the same token is presented', () => {
+    const store = new StateStore();
+    const cache = new IdempotencyCache();
+    const r1 = handleCreate(createUser, shapes, store, { name: 'Alice', clientToken: 'tok-1' }, cache);
+    const r2 = handleCreate(createUser, shapes, store, { name: 'Bob', clientToken: 'tok-1' }, cache);
+    expect(r1.kind).toBe('ok');
+    expect(r2.kind).toBe('ok');
+    if (r1.kind === 'ok' && r2.kind === 'ok') {
+      expect((r2.record as { name: string }).name).toBe('Alice');
+    }
+    expect(store.list('example#User')).toHaveLength(1);
   });
 });

@@ -3,6 +3,7 @@ import type { OperationDescriptor } from '../descriptors/operation';
 import type { ShapeTable, StructureDescriptor } from '../descriptors/shape';
 import { extractIdentifier, type Identifier, type StateStore } from './store';
 import { encodeCursor, decodeCursor } from './paginate';
+import { IdempotencyCache } from './idempotency';
 
 export type LifecycleResult =
   | { kind: 'ok'; body: unknown; record: unknown; status?: number }
@@ -23,6 +24,19 @@ function wrap(op: OperationDescriptor, shapes: ShapeTable, record: unknown): unk
   const wrapper = getOutputWrapperMember(op, shapes, op.resource);
   if (!wrapper) return record;
   return { [wrapper]: record };
+}
+
+function findIdempotencyToken(
+  op: OperationDescriptor,
+  shapes: ShapeTable,
+  input: Record<string, unknown>,
+): string | undefined {
+  const inputShape = shapes[op.input];
+  if (!inputShape || inputShape.kind !== 'structure') return undefined;
+  for (const [name, m] of Object.entries((inputShape as StructureDescriptor).members)) {
+    if (m.traits.idempotencyToken && typeof input[name] === 'string') return input[name] as string;
+  }
+  return undefined;
 }
 
 function ensureIdentifier(
@@ -69,12 +83,19 @@ export function handleCreate(
   shapes: ShapeTable,
   store: StateStore,
   input: Record<string, unknown>,
+  cache?: IdempotencyCache,
 ): LifecycleResult {
   if (!op.resource) throw new Error(`operation ${op.id} has no resource`);
+  const token = findIdempotencyToken(op, shapes, input);
+  if (token && cache) {
+    const cached = cache.get(op.resource, token);
+    if (cached !== undefined) return { kind: 'ok', body: wrap(op, shapes, cached), record: cached };
+  }
   const { id, input: inflated } = ensureIdentifier(op, shapes, input);
   if (store.has(op.resource, id)) return { kind: 'conflict', resource: op.resource, id };
   const record = inflated;
   store.put(op.resource, id, record);
+  if (token && cache) cache.set(op.resource, token, record);
   return { kind: 'ok', body: wrap(op, shapes, record), record };
 }
 
