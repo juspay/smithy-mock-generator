@@ -1,12 +1,14 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { StateStore } from '../../src/state/store';
-import { handleCreate, handleRead, handleUpdate, handleDelete, handlePut, type LifecycleResult } from '../../src/state/lifecycle';
+import { handleCreate, handleRead, handleUpdate, handleDelete, handlePut, handleList, type LifecycleResult } from '../../src/state/lifecycle';
+import { encodeCursor } from '../../src/state/paginate';
 import { shapes, operations } from '../fixtures/simpleService';
 
 const createUser = operations.find(o => o.id === 'example#CreateUser')!;
 const getUser = operations.find(o => o.id === 'example#GetUser')!;
 const updateUser = operations.find(o => o.id === 'example#UpdateUser')!;
 const deleteUser = operations.find(o => o.id === 'example#DeleteUser')!;
+const listUsers = operations.find(o => o.id === 'example#ListUsers')!;
 
 describe('handleCreate', () => {
   let store: StateStore;
@@ -100,5 +102,60 @@ describe('handlePut', () => {
     const r = handlePut(updateUser, shapes, store, { userId: 'u-1', name: 'new' });
     expect(r.kind).toBe('ok');
     expect(store.get('example#User', { userId: 'u-1' })).toEqual({ userId: 'u-1', name: 'new' });
+  });
+});
+
+describe('handleList', () => {
+  function seed(store: StateStore, n: number): void {
+    for (let i = 0; i < n; i++) {
+      store.put('example#User', { userId: `u-${i}` }, { userId: `u-${i}`, name: `User${i}` });
+    }
+  }
+
+  it('returns all items in one page when count <= page size', () => {
+    const store = new StateStore();
+    seed(store, 3);
+    const r = handleList(listUsers, shapes, store, { maxResults: 10 });
+    expect(r.kind).toBe('ok');
+    if (r.kind === 'ok') {
+      const body = r.body as { users: unknown[]; nextToken?: string };
+      expect(body.users).toHaveLength(3);
+      expect(body.nextToken).toBeUndefined();
+    }
+  });
+
+  it('paginates and emits nextToken', () => {
+    const store = new StateStore();
+    seed(store, 5);
+    const r = handleList(listUsers, shapes, store, { maxResults: 2 });
+    expect(r.kind).toBe('ok');
+    if (r.kind === 'ok') {
+      const body = r.body as { users: unknown[]; nextToken?: string };
+      expect(body.users).toHaveLength(2);
+      expect(body.nextToken).toBeDefined();
+    }
+  });
+
+  it('continues from cursor', () => {
+    const store = new StateStore();
+    seed(store, 5);
+    const cursor = encodeCursor({ offset: 2 });
+    const r = handleList(listUsers, shapes, store, { maxResults: 2, nextToken: cursor });
+    if (r.kind === 'ok') {
+      const body = r.body as { users: Array<{ userId: string }>; nextToken?: string };
+      expect(body.users.map(u => u.userId)).toEqual(['u-2', 'u-3']);
+      expect(body.nextToken).toBeDefined();
+    }
+  });
+
+  it('uses default page size when maxResults absent', () => {
+    const store = new StateStore();
+    seed(store, 25);
+    const r = handleList(listUsers, shapes, store, {});
+    if (r.kind === 'ok') {
+      const body = r.body as { users: unknown[]; nextToken?: string };
+      expect(body.users).toHaveLength(20);
+      expect(body.nextToken).toBeDefined();
+    }
   });
 });

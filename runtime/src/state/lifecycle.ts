@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { OperationDescriptor } from '../descriptors/operation';
 import type { ShapeTable, StructureDescriptor } from '../descriptors/shape';
 import { extractIdentifier, type Identifier, type StateStore } from './store';
+import { encodeCursor, decodeCursor } from './paginate';
 
 export type LifecycleResult =
   | { kind: 'ok'; body: unknown; record: unknown; status?: number }
@@ -134,6 +135,35 @@ export function handlePut(
   const { id, input: inflated } = ensureIdentifier(op, shapes, input);
   store.put(op.resource, id, inflated);
   return { kind: 'ok', body: wrap(op, shapes, inflated), record: inflated };
+}
+
+const DEFAULT_PAGE_SIZE = 20;
+
+export function handleList(
+  op: OperationDescriptor,
+  shapes: ShapeTable,
+  store: StateStore,
+  input: Record<string, unknown>,
+): LifecycleResult {
+  if (!op.resource) throw new Error(`operation ${op.id} has no resource`);
+  const p = op.paginated;
+  const pageSize = (p?.pageSize && (input[p.pageSize] as number | undefined)) ?? DEFAULT_PAGE_SIZE;
+  const tokenField = p?.inputToken;
+  const token = tokenField ? (input[tokenField] as string | undefined) : undefined;
+  const { offset } = decodeCursor(token);
+
+  const all = store.list(op.resource);
+  const slice = all.slice(offset, offset + pageSize);
+  const nextOffset = offset + slice.length;
+  const hasMore = nextOffset < all.length;
+
+  const itemsField = p?.items ?? 'items';
+  const outputTokenField = p?.outputToken ?? 'nextToken';
+
+  const body: Record<string, unknown> = { [itemsField]: slice };
+  if (hasMore) body[outputTokenField] = encodeCursor({ offset: nextOffset });
+
+  return { kind: 'ok', body, record: slice };
 }
 
 export { wrap as wrapForTest, ensureIdentifier as ensureIdentifierForTest };
