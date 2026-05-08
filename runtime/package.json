@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "chokidar": "^3.6.0",
-    "fastify": "^4.28.0",
+    "fastify": "^5.8.5",
     "randexp": "^0.5.3",
     "yaml": "^2.5.0",
     "zod": "^3.23.0"
