@@ -8,6 +8,7 @@ import { StateStore } from '../state/store';
 import { IdempotencyCache } from '../state/idempotency';
 import { registerOperationRoute } from './routes';
 import { buildAdminServer } from './admin';
+import { loadSeed, writeSnapshot } from './persistence';
 import type { RuntimeContext } from '../middleware/types';
 
 export interface MockServerOptions {
@@ -40,6 +41,8 @@ export function createMockServer(opts: MockServerOptions): MockServer {
     idempotency: new IdempotencyCache(),
   };
 
+  loadSeed(opts.config.state.seed, context.state);
+
   for (const op of opts.operations) registerOperationRoute(fastify, op, context);
 
   const adminApp = opts.config.admin.enabled ? buildAdminServer(context) : undefined;
@@ -60,6 +63,7 @@ export function createMockServer(opts: MockServerOptions): MockServer {
       },
     } : {}),
     async close() {
+      writeSnapshot(opts.config.state.snapshot, context.state);
       if (adminApp) await adminApp.close();
       await fastify.close();
     },
