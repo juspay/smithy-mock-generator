@@ -3,3 +3,8 @@ build/
 dist/
 .idea/
 .gradle/
+# direnv per-machine overlays + cache (the tracked file is .envrc).
+.direnv/
+.envrc.local
+# Editor / OS junk.
+.DS_Store

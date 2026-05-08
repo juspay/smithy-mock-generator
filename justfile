@@ -11,6 +11,12 @@ mod plugin
 default:
     @just --list
 
+# === Bootstrap (non-Nix users) ===
+
+# Install dev tooling (node 20+, jdk 17+, just) via the host package manager — non-Nix users only.
+install-deps:
+    @bash scripts/install-deps.sh
+
 # === Aggregates ===
 
 # Everything CI runs: typecheck, runtime tests, plugin tests, user-mock e2e.

@@ -139,23 +139,32 @@ The validator checks that any `error: <shapeId>` reference in the runtime config
 
 ## Development
 
-With Nix (the lazy path — `flake.nix` pins Node 20, JDK 17, Gradle, and just):
+**With Nix** — `flake.nix` pins Node 20, JDK 17, Gradle, and just:
 
 ```bash
-nix develop
-just test                # full local check: typecheck + runtime + plugin + e2e
-just --list              # top-level recipes
-just runtime::test       # subproject-specific (also: `cd runtime && just test`)
+nix develop                 # drops you in the dev shell
+just test                   # full local check: typecheck + runtime + plugin + e2e
+just --list                 # top-level recipes
+just runtime::test          # subproject-specific (also: `cd runtime && just test`)
 just plugin::jar
 ```
 
-Each subproject (`runtime/`, `plugin/`) ships its own `justfile` and `README.md` and is independently runnable; the root `justfile` composes them via `mod`.
+For **automatic activation** on `cd`, install [direnv](https://direnv.net) + [nix-direnv](https://github.com/nix-community/nix-direnv) and run `direnv allow` once — `.envrc` is committed.
 
-Without Nix (need Node 20+, JDK 17+, optionally `just`):
+Each subproject (`runtime/`, `plugin/`) has its own `justfile` and `README.md` and is independently runnable; the root `justfile` composes them via `mod`.
+
+**Without Nix** — bootstrap node + jdk + just via your OS package manager:
 
 ```bash
-just test           # if you have just installed
-# or, the long form:
+bash scripts/install-deps.sh        # or: just install-deps  (once `just` is on PATH)
+just test
+```
+
+The script handles macOS (Homebrew), Debian/Ubuntu (apt + NodeSource), Fedora (dnf), Arch (pacman). On other systems it prints manual install instructions.
+
+Long form (no `just`):
+
+```bash
 cd runtime && npm install && npx tsc --noEmit && npx vitest run
 cd plugin && ./gradlew test
 bash examples/user-mock/e2e/run-e2e.sh
