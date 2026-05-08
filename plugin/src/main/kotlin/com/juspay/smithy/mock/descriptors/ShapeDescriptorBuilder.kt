@@ -19,6 +19,12 @@ class ShapeDescriptorBuilder(private val model: Model) {
             ShapeType.BOOLEAN -> SimpleDescriptor("boolean")
             ShapeType.TIMESTAMP -> SimpleDescriptor("timestamp")
             ShapeType.BLOB -> SimpleDescriptor("blob")
+            ShapeType.DOCUMENT -> SimpleDescriptor("document")
+            ShapeType.BIG_INTEGER -> SimpleDescriptor("integer")
+            ShapeType.BIG_DECIMAL -> SimpleDescriptor("double")
+            ShapeType.INT_ENUM -> EnumDescriptor(
+                shape.allMembers.keys.toList()
+            )
             ShapeType.ENUM -> EnumDescriptor(
                 shape.allMembers.entries.map { (memberName, member) ->
                     member.getTrait(EnumValueTrait::class.java)
