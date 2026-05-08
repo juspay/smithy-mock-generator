@@ -15,7 +15,7 @@ class PackageJsonWriter {
             "start": "node dist/index.js"
           },
           "dependencies": {
-            "@smithy-mock-generator/runtime": "^0.0.0",
+            "@smithy-mock-generator/runtime": "${cfg.runtimeReference}",
             "fastify": "^4.28.0"
           },
           "devDependencies": {

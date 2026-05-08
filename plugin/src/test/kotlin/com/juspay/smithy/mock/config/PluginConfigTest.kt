@@ -51,4 +51,22 @@ class PluginConfigTest {
             .isInstanceOf(IllegalArgumentException::class.java)
             .hasMessageContaining("packageVersion")
     }
+
+    @Test
+    fun `runtimeReference defaults to ^0_0_0 when omitted`() {
+        val node = software.amazon.smithy.model.node.Node.parse(
+            """{ "packageName": "@x/y", "packageVersion": "0.1.0" }"""
+        ).expectObjectNode()
+        val cfg = PluginConfig.from(node)
+        assertThat(cfg.runtimeReference).isEqualTo("^0.0.0")
+    }
+
+    @Test
+    fun `runtimeReference reads explicit value when provided`() {
+        val node = software.amazon.smithy.model.node.Node.parse(
+            """{ "packageName": "@x/y", "packageVersion": "0.1.0", "runtimeReference": "file:../runtime.tgz" }"""
+        ).expectObjectNode()
+        val cfg = PluginConfig.from(node)
+        assertThat(cfg.runtimeReference).isEqualTo("file:../runtime.tgz")
+    }
 }

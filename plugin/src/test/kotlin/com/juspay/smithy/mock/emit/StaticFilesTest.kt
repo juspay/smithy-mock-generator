@@ -55,4 +55,17 @@ class StaticFilesTest {
         assertThat(out).contains("scenarios:")
         assertThat(out).contains("operations:")
     }
+
+    @Test
+    fun `package_json honors runtimeReference override`() {
+        val custom = PluginConfig(
+            service = "example#Svc",
+            packageName = "@scope/foo-mock",
+            packageVersion = "1.2.3",
+            validateConfig = emptyList(),
+            runtimeReference = "file:./runtime.tgz",
+        )
+        val out = PackageJsonWriter().render(custom)
+        assertThat(out).contains("\"@smithy-mock-generator/runtime\": \"file:./runtime.tgz\"")
+    }
 }

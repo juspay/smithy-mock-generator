@@ -7,6 +7,7 @@ data class PluginConfig(
     val packageName: String,
     val packageVersion: String,
     val validateConfig: List<String>,
+    val runtimeReference: String = "^0.0.0",
 ) {
     companion object {
         fun from(node: ObjectNode): PluginConfig {
@@ -20,12 +21,16 @@ data class PluginConfig(
             val validateConfig = node.getArrayMember("validateConfig")
                 .map { arr -> arr.elements.map { it.expectStringNode().value } }
                 .orElse(emptyList())
+            val runtimeReference = node.getStringMember("runtimeReference")
+                .map { it.value }
+                .orElse("^0.0.0")
 
             return PluginConfig(
                 service = service,
                 packageName = packageName,
                 packageVersion = packageVersion,
                 validateConfig = validateConfig,
+                runtimeReference = runtimeReference,
             )
         }
     }
