@@ -41,6 +41,10 @@ class MockServerPlugin : SmithyBuildPlugin {
         val opBuilder = OperationDescriptorBuilder(model, service)
         val opDescriptors = operations.map { opBuilder.build(it) }
 
+        if (cfg.validateConfig.isNotEmpty()) {
+            com.juspay.smithy.mock.validate.ConfigValidator.validate(cfg.validateConfig, opDescriptors)
+        }
+
         // Emit shape descriptor table
         context.fileManifest.writeFile("src/shapes.ts", ShapesTsWriter().render(shapeTable))
 
