@@ -35,7 +35,7 @@ class MockServerPlugin : SmithyBuildPlugin {
 
         val shapeBuilder = ShapeDescriptorBuilder(model)
         val shapeTable: Map<String, ShapeDescriptor> = reachable
-            .filter { it.type != ShapeType.SERVICE && it.type != ShapeType.RESOURCE && it.type != ShapeType.OPERATION }
+            .filter { it.type != ShapeType.SERVICE && it.type != ShapeType.OPERATION }
             .associate { it.id.toString() to shapeBuilder.build(it) }
 
         val opBuilder = OperationDescriptorBuilder(model, service)

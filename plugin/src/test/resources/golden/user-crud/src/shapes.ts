@@ -1,6 +1,21 @@
 import type { ShapeTable } from '@smithy-mock-generator/runtime';
 
 export const shapes: ShapeTable = {
+  "example#User" : {
+    "members" : {
+      "userId" : {
+        "target" : "smithy.api#String",
+        "traits" : {
+          "required" : true,
+          "idempotencyToken" : false,
+          "httpLabel" : false,
+          "httpPayload" : false,
+          "resourceIdentifier" : "userId"
+        }
+      }
+    },
+    "kind" : "structure"
+  },
   "example#NotFound" : {
     "members" : {
       "message" : {

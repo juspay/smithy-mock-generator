@@ -114,4 +114,31 @@ class ShapeDescriptorBuilderTest {
         val d = ShapeDescriptorBuilder(m).build(m.expectShape(ShapeId.from("example#Event"))) as UnionDescriptor
         assertThat(d.members.keys).containsExactlyInAnyOrder("added", "removed")
     }
+
+    @Test
+    fun `resource descriptor is a synthesized structure carrying identifier members`() {
+        val m = model("""
+            ${"$"}version: "2.0"
+            namespace example
+            resource User {
+                identifiers: { userId: String, tenantId: String },
+                read: GetUser,
+            }
+            @readonly @http(method: "GET", uri: "/tenants/{tenantId}/users/{userId}", code: 200)
+            operation GetUser {
+                input := {
+                    @required @httpLabel @resourceIdentifier("userId") userId: String,
+                    @required @httpLabel @resourceIdentifier("tenantId") tenantId: String,
+                },
+                output := {}
+            }
+        """.trimIndent())
+        val d = ShapeDescriptorBuilder(m).build(m.expectShape(ShapeId.from("example#User"))) as StructureDescriptor
+        assertThat(d.members.keys).containsExactlyInAnyOrder("userId", "tenantId")
+        assertThat(d.members["userId"]?.traits?.required).isTrue()
+        assertThat(d.members["userId"]?.traits?.resourceIdentifier).isEqualTo("userId")
+        assertThat(d.members["userId"]?.target).isEqualTo("smithy.api#String")
+        assertThat(d.members["tenantId"]?.traits?.required).isTrue()
+        assertThat(d.members["tenantId"]?.traits?.resourceIdentifier).isEqualTo("tenantId")
+    }
 }

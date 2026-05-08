@@ -68,6 +68,25 @@ class ShapeDescriptorBuilder(private val model: Model) {
                     MemberDescriptor(m.target.toString(), TraitExtractor.fromMember(m))
                 }
             )
+            ShapeType.RESOURCE -> {
+                val resource = shape.asResourceShape().get()
+                val members = linkedMapOf<String, MemberDescriptor>()
+                resource.identifiers.forEach { (name, targetId) ->
+                    members[name] = MemberDescriptor(
+                        target = targetId.toString(),
+                        traits = MemberTraits(required = true, resourceIdentifier = name),
+                    )
+                }
+                resource.properties.forEach { (name, targetId) ->
+                    if (name !in members) {
+                        members[name] = MemberDescriptor(
+                            target = targetId.toString(),
+                            traits = MemberTraits(),
+                        )
+                    }
+                }
+                StructureDescriptor(members = members)
+            }
             else -> error("unsupported shape type ${shape.type} for ${shape.id}")
         }
     }
