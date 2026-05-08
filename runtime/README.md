@@ -7,19 +7,20 @@ See the top-level [README](../README.md) for project context and the design doc 
 ## Layout
 
 ```
-src/
-  config/       # MockConfig schema (Zod), YAML/JSON loader, chokidar hot reload
-  descriptors/  # ShapeDescriptor + OperationDescriptor types — the contract the plugin emits to
-  errors/       # restJson1 envelope; modeled vs synthesized error formatters
-  state/        # CRUD store, lifecycle handlers, identifier extraction, idempotency cache, paginate
-  scenarios/    # ScenarioManager — header + active-scenario resolution
-  overrides/    # registry (config seed + admin runtime overrides), resolver (precedence)
-  generator/    # seeded RNG, shape-driven faker, @examples picker
-  middleware/   # auth, parseBind, validate, latency, synthesize
-  server/       # routes, create (Fastify factory), admin, persistence
-  util/         # canonical JSON for stable RNG seeding
-  index.ts      # public surface
-test/           # Vitest unit tests (mirrors src/) + integration/ (full HTTP)
+runtime/
+├── src/
+│   ├── config/         # MockConfig schema (Zod), YAML/JSON loader, chokidar hot reload
+│   ├── descriptors/    # ShapeDescriptor + OperationDescriptor types — the contract the plugin emits to
+│   ├── errors/         # restJson1 envelope; modeled vs synthesized error formatters
+│   ├── state/          # CRUD store, lifecycle handlers, identifier extraction, idempotency cache, paginate
+│   ├── scenarios/      # ScenarioManager — header + active-scenario resolution
+│   ├── overrides/      # registry (config seed + admin runtime overrides), resolver (precedence)
+│   ├── generator/      # seeded RNG, shape-driven faker, @examples picker
+│   ├── middleware/     # auth, parseBind, validate, latency, synthesize
+│   ├── server/         # routes, create (Fastify factory), admin, persistence
+│   ├── util/           # canonical JSON for stable RNG seeding
+│   └── index.ts        # public surface
+└── test/               # Vitest unit tests (mirrors src/) + integration/ (full HTTP)
 ```
 
 ## Tasks

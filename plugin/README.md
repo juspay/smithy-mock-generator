@@ -9,19 +9,25 @@ See the top-level [README](../README.md) for project context and the design doc 
 ## Layout
 
 ```
-src/main/kotlin/com/juspay/smithy/mock/
-  config/                      # PluginConfig — parses the smithy-build.json plugin block
-  discovery/                   # ServiceWalker, OperationClassifier, AuthResolver, PaginatedResolver
-  descriptors/                 # TraitExtractor, ShapeDescriptorBuilder, OperationDescriptorBuilder
-  typegen/                     # SymbolNamer (collision-aware), TsTypeWriter (per-shape .ts)
-  emit/                        # Shapes/Operations/Index/PackageJson/TsConfig/Readme/ExampleConfig writers + JsonLiteral
-  validate/                    # ConfigValidator — build-time validateConfig
-  MockServerPlugin.kt          # SmithyBuildPlugin entrypoint; orchestrates the three phases
-src/main/resources/META-INF/
-  services/software.amazon.smithy.build.SmithyBuildPlugin    # ServiceLoader registration
-  smithy/{manifest, mock.smithy}                              # ships the @mock#stateful trait
-src/test/                                                     # JUnit + AssertJ
-src/test/resources/{fixtures,golden}/user-crud/               # golden tests
+plugin/
+└── src/
+    ├── main/
+    │   ├── kotlin/com/juspay/smithy/mock/
+    │   │   ├── MockServerPlugin.kt   # SmithyBuildPlugin entrypoint; orchestrates the three phases
+    │   │   ├── config/               # PluginConfig — parses the smithy-build.json plugin block
+    │   │   ├── discovery/            # ServiceWalker, OperationClassifier, AuthResolver, PaginatedResolver
+    │   │   ├── descriptors/          # TraitExtractor, ShapeDescriptorBuilder, OperationDescriptorBuilder
+    │   │   ├── typegen/              # SymbolNamer (collision-aware), TsTypeWriter (per-shape .ts)
+    │   │   ├── emit/                 # Shapes/Operations/Index/PackageJson/TsConfig/Readme/ExampleConfig writers + JsonLiteral
+    │   │   └── validate/             # ConfigValidator — build-time validateConfig
+    │   └── resources/META-INF/
+    │       ├── services/software.amazon.smithy.build.SmithyBuildPlugin    # ServiceLoader registration
+    │       └── smithy/{manifest, mock.smithy}                              # ships the @mock#stateful trait
+    └── test/
+        ├── kotlin/com/juspay/smithy/mock/                                  # JUnit + AssertJ unit tests
+        └── resources/
+            ├── fixtures/user-crud/                                          # input model + plugin-config.json
+            └── golden/user-crud/                                            # expected output tree
 ```
 
 The plugin runs three phases per `execute()`:

@@ -92,14 +92,18 @@ curl -X POST $ADMIN/admin/state/import?mode=replace \
 ## Repo layout
 
 ```
-runtime/                # @smithy-mock-generator/runtime — TS / Vitest / Node 20
-plugin/                 # smithy-mock-generator-plugin — Kotlin / Gradle / JDK 17
-examples/
-  user-mock/            # canned end-to-end example (run in CI)
-  superposition-mock/   # real-world stress test against juspay/superposition
-docs/superpowers/       # design spec + implementation plans
-flake.nix · justfile    # dev shell + task runner
-.github/workflows/ci.yml
+.
+├── runtime/                  # @smithy-mock-generator/runtime — TS / Vitest / Node 20
+├── plugin/                   # smithy-mock-generator-plugin — Kotlin / Gradle / JDK 17
+├── examples/
+│   ├── user-mock/            # canned end-to-end example (run in CI)
+│   └── superposition-mock/   # real-world stress test against juspay/superposition
+├── docs/superpowers/         # design spec + implementation plans
+├── scripts/install-deps.sh   # bootstrap node + jdk + just for non-Nix users
+├── flake.nix                 # Nix dev shell — pins node, jdk, gradle, just
+├── justfile                  # task runner; per-subproject justfiles imported via `mod`
+├── .envrc                    # direnv hook — auto-activates the dev shell on `cd`
+└── .github/workflows/ci.yml  # CI matrix: runtime + plugin + e2e
 ```
 
 ## The custom `@mock#stateful` trait
