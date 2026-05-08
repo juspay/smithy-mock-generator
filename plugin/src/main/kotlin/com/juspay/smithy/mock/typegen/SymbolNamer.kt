@@ -8,16 +8,27 @@ class SymbolNamer {
     fun tsIdentifier(shapeId: String): String {
         require(!isExternal(shapeId)) { "external shape $shapeId has no TS identifier" }
         val (ns, name) = shapeId.split("#", limit = 2)
+
+        // Bare local name available, or already claimed by this same shape.
         if (claimed[name] == null) {
             claimed[name] = shapeId
             return name
         }
         if (claimed[name] == shapeId) return name
-        // Collision: prefix with capitalized last segment of namespace
+
+        // Collision. Try `${nsTail}${name}` first, then numeric suffixes.
         val nsTail = ns.substringAfterLast('.').replaceFirstChar { it.uppercase() }
-        val candidate = "$nsTail$name"
-        claimed[candidate] = shapeId
-        return candidate
+        var candidate = "$nsTail$name"
+        var i = 2
+        while (true) {
+            if (claimed[candidate] == null) {
+                claimed[candidate] = shapeId
+                return candidate
+            }
+            if (claimed[candidate] == shapeId) return candidate
+            candidate = "$nsTail$name$i"
+            i++
+        }
     }
 
     fun tsTypeFile(shapeId: String): String = "src/types/${tsIdentifier(shapeId)}.ts"

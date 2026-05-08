@@ -27,4 +27,18 @@ class SymbolNamerTest {
         assertThat(namer.isExternal("smithy.api#String")).isTrue()
         assertThat(namer.isExternal("example#User")).isFalse()
     }
+
+    @Test
+    fun `triple collision falls through numeric suffixes`() {
+        val namer = SymbolNamer()
+        // First grabs the bare name.
+        assertThat(namer.tsIdentifier("a.b.foo#User")).isEqualTo("User")
+        // Different ns tail produces FooUser via the prefix.
+        assertThat(namer.tsIdentifier("a.c.foo#User")).isEqualTo("FooUser")
+        // Same ns tail as the second — the prefix candidate is taken, fall through to FooUser2.
+        assertThat(namer.tsIdentifier("a.d.foo#User")).isEqualTo("FooUser2")
+        // Repeating any prior call returns the SAME identifier.
+        assertThat(namer.tsIdentifier("a.b.foo#User")).isEqualTo("User")
+        assertThat(namer.tsIdentifier("a.d.foo#User")).isEqualTo("FooUser2")
+    }
 }
