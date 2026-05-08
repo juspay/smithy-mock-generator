@@ -39,6 +39,9 @@ tasks.test {
         events("passed", "failed", "skipped")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
+    System.getProperty("smg.updateGoldens")?.let {
+        systemProperty("smg.updateGoldens", it)
+    }
 }
 
 publishing {

@@ -1,0 +1,22 @@
+{
+  "name": "@example/user-mock",
+  "version": "0.1.0",
+  "description": "Generated mock server",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@smithy-mock-generator/runtime": "^0.0.0",
+    "fastify": "^4.28.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0",
+    "@types/node": "^20.14.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

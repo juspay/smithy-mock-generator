@@ -1,0 +1,5 @@
+{
+  "service": "example#Svc",
+  "packageName": "@example/user-mock",
+  "packageVersion": "0.1.0"
+}
