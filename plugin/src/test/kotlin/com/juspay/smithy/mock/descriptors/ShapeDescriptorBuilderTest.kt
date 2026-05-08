@@ -48,6 +48,21 @@ class ShapeDescriptorBuilderTest {
     }
 
     @Test
+    fun `enum members emit explicit values when assigned`() {
+        val m = model("""
+            ${"$"}version: "2.0"
+            namespace example
+            enum Status {
+                ACTIVE = "active"
+                INACTIVE = "inactive"
+            }
+        """.trimIndent())
+        val d = ShapeDescriptorBuilder(m).build(m.expectShape(ShapeId.from("example#Status"))) as EnumDescriptor
+        // The runtime validator and faker compare to wire values, not member names.
+        assertThat(d.members).containsExactly("active", "inactive")
+    }
+
+    @Test
     fun `list descriptor includes member target and length traits`() {
         val m = model("""
             ${"$"}version: "2.0"

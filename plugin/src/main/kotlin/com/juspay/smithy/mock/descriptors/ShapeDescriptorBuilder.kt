@@ -3,6 +3,7 @@ package com.juspay.smithy.mock.descriptors
 import software.amazon.smithy.model.Model
 import software.amazon.smithy.model.shapes.Shape
 import software.amazon.smithy.model.shapes.ShapeType
+import software.amazon.smithy.model.traits.EnumValueTrait
 import software.amazon.smithy.model.traits.ErrorTrait
 import software.amazon.smithy.model.traits.HttpErrorTrait
 import software.amazon.smithy.model.traits.LengthTrait
@@ -19,7 +20,11 @@ class ShapeDescriptorBuilder(private val model: Model) {
             ShapeType.TIMESTAMP -> SimpleDescriptor("timestamp")
             ShapeType.BLOB -> SimpleDescriptor("blob")
             ShapeType.ENUM -> EnumDescriptor(
-                shape.allMembers.keys.toList()
+                shape.allMembers.entries.map { (memberName, member) ->
+                    member.getTrait(EnumValueTrait::class.java)
+                        .flatMap { it.stringValue }
+                        .orElse(memberName)
+                }
             )
             ShapeType.LIST -> {
                 val list = shape.asListShape().get()
