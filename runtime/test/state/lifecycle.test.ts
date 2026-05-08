@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { StateStore } from '../../src/state/store';
-import { handleCreate, handleRead, handleUpdate, handleDelete, handlePut, handleList, type LifecycleResult } from '../../src/state/lifecycle';
+import { handleCreate, handleRead, handleUpdate, handleDelete, handlePut, handleList, wrapForTest, type LifecycleResult } from '../../src/state/lifecycle';
 import { encodeCursor } from '../../src/state/paginate';
 import { IdempotencyCache } from '../../src/state/idempotency';
 import { shapes, operations } from '../fixtures/simpleService';
+import type { ShapeTable } from '../../src/descriptors/shape';
+import type { OperationDescriptor } from '../../src/descriptors/operation';
 
 const createUser = operations.find(o => o.id === 'example#CreateUser')!;
 const getUser = operations.find(o => o.id === 'example#GetUser')!;
@@ -173,5 +175,103 @@ describe('handleCreate idempotency', () => {
       expect((r2.record as { name: string }).name).toBe('Alice');
     }
     expect(store.list('example#User')).toHaveLength(1);
+  });
+});
+
+describe('wrap (output member discovery)', () => {
+  const sepShapes: ShapeTable = {
+    'example#UserRes': {
+      kind: 'structure',
+      members: {
+        userId: { target: 'smithy.api#String', traits: { required: true, resourceIdentifier: 'userId' } },
+      },
+    },
+    'example#UserData': {
+      kind: 'structure',
+      members: {
+        userId: { target: 'smithy.api#String', traits: { required: true } },
+        name: { target: 'smithy.api#String', traits: { required: true } },
+      },
+    },
+    'example#CreateUserOutput': {
+      kind: 'structure',
+      members: {
+        user: { target: 'example#UserData', traits: {} },
+      },
+    },
+  };
+
+  const opSeparated: OperationDescriptor = {
+    id: 'example#CreateUser',
+    input: 'example#CreateUserInput',
+    output: 'example#CreateUserOutput',
+    errors: [],
+    http: { method: 'POST', uri: '/users', code: 200 },
+    resource: 'example#UserRes',
+    lifecycle: 'create',
+  };
+
+  it('wraps output by structure-with-matching-identifier-members when resource and data are separate', () => {
+    const record = { userId: 'u-1', name: 'Alice' };
+    const wrapped = wrapForTest(opSeparated, sepShapes, record);
+    expect(wrapped).toEqual({ user: record });
+  });
+
+  it('wraps output by direct resource target when present', () => {
+    // Fixture-style: User is both resource and data.
+    const collapsedShapes: ShapeTable = {
+      'example#User': {
+        kind: 'structure',
+        members: {
+          userId: { target: 'smithy.api#String', traits: { required: true, resourceIdentifier: 'userId' } },
+          name: { target: 'smithy.api#String', traits: { required: true } },
+        },
+      },
+      'example#GetUserOutput': {
+        kind: 'structure',
+        members: {
+          user: { target: 'example#User', traits: {} },
+        },
+      },
+    };
+    const op: OperationDescriptor = {
+      id: 'example#GetUser',
+      input: 'example#GetUserInput',
+      output: 'example#GetUserOutput',
+      errors: [],
+      http: { method: 'GET', uri: '/users/{userId}', code: 200 },
+      resource: 'example#User',
+      lifecycle: 'read',
+    };
+    const wrapped = wrapForTest(op, collapsedShapes, { userId: 'u-1', name: 'Alice' });
+    expect(wrapped).toEqual({ user: { userId: 'u-1', name: 'Alice' } });
+  });
+
+  it('returns record unwrapped when no match', () => {
+    const shapes2: ShapeTable = {
+      'example#FooRes': {
+        kind: 'structure',
+        members: {
+          fooId: { target: 'smithy.api#String', traits: { required: true, resourceIdentifier: 'fooId' } },
+        },
+      },
+      'example#OutputWithoutMatch': {
+        kind: 'structure',
+        members: {
+          irrelevant: { target: 'smithy.api#String', traits: {} },
+        },
+      },
+    };
+    const op: OperationDescriptor = {
+      id: 'example#Op',
+      input: 'example#Input',
+      output: 'example#OutputWithoutMatch',
+      errors: [],
+      http: { method: 'POST', uri: '/op', code: 200 },
+      resource: 'example#FooRes',
+      lifecycle: 'create',
+    };
+    const wrapped = wrapForTest(op, shapes2, { fooId: 'x' });
+    expect(wrapped).toEqual({ fooId: 'x' });
   });
 });

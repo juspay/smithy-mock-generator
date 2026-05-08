@@ -13,8 +13,31 @@ export type LifecycleResult =
 function getOutputWrapperMember(op: OperationDescriptor, shapes: ShapeTable, resource: string): string | undefined {
   const out = shapes[op.output];
   if (!out || out.kind !== 'structure') return undefined;
+
+  // Pre-compute the resource's identifier member names (for indirect-match path).
+  const resourceShape = shapes[resource];
+  const resourceIdentifiers: string[] =
+    resourceShape && resourceShape.kind === 'structure'
+      ? Object.entries((resourceShape as StructureDescriptor).members)
+          .filter(([, m]) => m.traits.resourceIdentifier !== undefined)
+          .map(([name]) => name)
+      : [];
+
   for (const [name, m] of Object.entries((out as StructureDescriptor).members)) {
+    // Direct match: output member targets the resource shape itself.
     if (m.target === resource) return name;
+
+    // Indirect match: output member targets a structure that carries all of the
+    // resource's identifier members (typical Smithy 2.0 separated-resource-and-data pattern).
+    if (resourceIdentifiers.length > 0) {
+      const target = shapes[m.target];
+      if (target && target.kind === 'structure') {
+        const targetMembers = Object.keys((target as StructureDescriptor).members);
+        if (resourceIdentifiers.every(id => targetMembers.includes(id))) {
+          return name;
+        }
+      }
+    }
   }
   return undefined;
 }

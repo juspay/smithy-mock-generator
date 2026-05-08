@@ -1,6 +1,6 @@
 {
   "name": "@smithy-mock-generator/runtime",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Runtime for smithy-mock-generator: middleware, state, scenarios, admin API",
   "license": "Apache-2.0",
   "main": "dist/index.js",
