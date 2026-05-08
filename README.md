@@ -143,9 +143,13 @@ With Nix (the lazy path — `flake.nix` pins Node 20, JDK 17, Gradle, and just):
 
 ```bash
 nix develop
-just test           # full local check: typecheck + runtime + plugin + e2e
-just --list         # all recipes
+just test                # full local check: typecheck + runtime + plugin + e2e
+just --list              # top-level recipes
+just runtime::test       # subproject-specific (also: `cd runtime && just test`)
+just plugin::jar
 ```
+
+Each subproject (`runtime/`, `plugin/`) ships its own `justfile` and `README.md` and is independently runnable; the root `justfile` composes them via `mod`.
 
 Without Nix (need Node 20+, JDK 17+, optionally `just`):
 
