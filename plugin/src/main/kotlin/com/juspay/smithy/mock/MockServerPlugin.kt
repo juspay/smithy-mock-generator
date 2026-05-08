@@ -45,25 +45,30 @@ class MockServerPlugin : SmithyBuildPlugin {
             com.juspay.smithy.mock.validate.ConfigValidator.validate(cfg.validateConfig, opDescriptors)
         }
 
+        // Single SymbolNamer shared across types and operations so collisions are deduped uniformly.
+        val namer = SymbolNamer()
+
         // Emit shape descriptor table
         context.fileManifest.writeFile("src/shapes.ts", ShapesTsWriter().render(shapeTable))
 
-        // Emit operations
-        val opNames = opDescriptors.map { it.id.substringAfter('#') }
+        // Emit operations through the namer (file path AND const name go through the same identifier).
+        val opWriter = OperationsTsWriter(namer)
+        val opNames = opDescriptors.map { namer.tsIdentifier(it.id) }
         opDescriptors.forEach { d ->
-            context.fileManifest.writeFile("src/operations/${d.id.substringAfter('#')}.ts", OperationsTsWriter().render(d))
+            val tsName = namer.tsIdentifier(d.id)
+            context.fileManifest.writeFile("src/operations/$tsName.ts", opWriter.render(d))
         }
 
-        // Emit per-shape TS types
-        val namer = SymbolNamer()
+        // Emit per-shape TS types, reusing shapeTable rather than re-building per shape.
         val tsWriter = TsTypeWriter(namer)
         reachable
             .filter { !it.isMemberShape && !namer.isExternal(it.id.toString()) }
             .filter { it.type != ShapeType.SERVICE && it.type != ShapeType.RESOURCE && it.type != ShapeType.OPERATION }
             .forEach { shape ->
-                val descriptor = shapeBuilder.build(shape)
-                val content = tsWriter.render(shape.id.toString(), descriptor)
-                context.fileManifest.writeFile("src/types/${namer.tsIdentifier(shape.id.toString())}.ts", content)
+                val shapeId = shape.id.toString()
+                val descriptor = shapeTable[shapeId] ?: error("missing descriptor for $shapeId")
+                val content = tsWriter.render(shapeId, descriptor)
+                context.fileManifest.writeFile("src/types/${namer.tsIdentifier(shapeId)}.ts", content)
             }
 
         // Emit index, package.json, tsconfig.json, README, example config
