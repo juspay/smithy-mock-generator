@@ -194,4 +194,6 @@ CI runs all three on every push to `main` and every PR. See `.github/workflows/c
 
 ## License
 
-TODO — confirm license before publishing.
+Apache License 2.0. See [LICENSE](LICENSE).
+
+Copyright 2026 Juspay Technologies Pvt Ltd.
