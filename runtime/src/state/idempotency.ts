@@ -5,7 +5,7 @@ export class IdempotencyCache {
   constructor(private ttlMs: number = 5 * 60 * 1000) {}
 
   private key(resource: string, token: string): string {
-    return `${resource} ${token}`;
+    return `${resource}\u0000${token}`;
   }
 
   get(resource: string, token: string): unknown | undefined {
