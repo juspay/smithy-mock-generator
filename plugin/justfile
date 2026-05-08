@@ -1,0 +1,24 @@
+# Plugin task runner. Run `just` (no args) to list recipes.
+# Recipes execute in this directory; the top-level justfile imports them via `mod plugin`.
+
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+
+# Default: show available recipes.
+default:
+    @just --list
+
+# Run unit + golden tests.
+test:
+    ./gradlew --no-daemon test
+
+# Build the publishable JAR at build/libs/.
+jar:
+    ./gradlew --no-daemon jar
+
+# Refresh the user-crud golden — for intentional generator changes.
+update-goldens:
+    ./gradlew --no-daemon test --tests UserCrudGoldenTest -Dsmg.updateGoldens=true
+
+# Wipe build/.
+clean:
+    ./gradlew --no-daemon clean

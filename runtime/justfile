@@ -1,0 +1,32 @@
+# Runtime task runner. Run `just` (no args) to list recipes.
+# Recipes execute in this directory; the top-level justfile imports them via `mod runtime`.
+
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+
+# Default: show available recipes.
+default:
+    @just --list
+
+# Install dev dependencies.
+install:
+    npm install --silent
+
+# Strict typecheck — no emit.
+typecheck: install
+    npx tsc --noEmit
+
+# Run the test suite (vitest).
+test: install
+    npx vitest run --reporter=basic
+
+# Compile to dist/.
+build: install
+    npm run build
+
+# Produce a tarball — used by examples/.../e2e/ to install the runtime locally.
+pack: build
+    npm pack
+
+# Wipe build outputs and dependencies.
+clean:
+    rm -rf dist node_modules *.tgz package-lock.json

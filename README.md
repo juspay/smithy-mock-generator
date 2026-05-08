@@ -92,43 +92,14 @@ curl -X POST $ADMIN/admin/state/import?mode=replace \
 ## Repo layout
 
 ```
-runtime/                      # @smithy-mock-generator/runtime — TypeScript / Vitest / Node 20
-  src/
-    config/      schema.ts (Zod), load.ts (YAML/JSON), watch.ts (chokidar hot reload)
-    descriptors/ shape.ts, operation.ts (the types the plugin must emit against)
-    errors/      restJson1 envelope, modeled vs synthesized error formatters
-    state/       Map-backed store, lifecycle handlers, identifier extraction, idempotency cache, paginate
-    scenarios/   scenario manager (header + active resolution)
-    overrides/   registry (config seed + runtime), resolver (precedence)
-    generator/   seeded RNG, shape-driven faker, @examples picker
-    middleware/  auth, parseBind, validate, latency, synthesize
-    server/      routes, create (Fastify factory), admin, persistence
-
-plugin/                       # smithy-mock-generator-plugin — Kotlin / Gradle / JDK 17
-  src/main/kotlin/com/juspay/smithy/mock/
-    config/      PluginConfig (parses smithy-build.json plugin block)
-    discovery/   ServiceWalker, OperationClassifier, AuthResolver, PaginatedResolver
-    descriptors/ TraitExtractor, ShapeDescriptorBuilder, OperationDescriptorBuilder
-    typegen/     SymbolNamer, TsTypeWriter
-    emit/        ShapesTsWriter, OperationsTsWriter, IndexTsWriter, package/tsconfig/README/example writers
-    validate/    ConfigValidator (build-time validateConfig)
-    MockServerPlugin.kt  (SmithyBuildPlugin entrypoint)
-  src/main/resources/META-INF/
-    services/software.amazon.smithy.build.SmithyBuildPlugin
-    smithy/{manifest, mock.smithy}      # ships the @mock#stateful trait
-
-examples/user-mock/           # end-to-end runnable example
-  model/main.smithy
-  smithy-build.json           # plugin config: runtimeReference, packageName, packageVersion
-  build.gradle.kts            # smithy-base + java + composite link to ../../plugin
-  e2e/
-    test-server.mjs           # node:test HTTP suite (CRUD, validation, scenarios)
-    start-server.mjs          # imports the generated createMockServer with admin enabled
-    run-e2e.sh                # the orchestration
-
-docs/superpowers/
-  specs/2026-05-05-smithy-mock-generator-design.md      # the approved design
-  plans/                                                # task-by-task implementation plans
+runtime/                # @smithy-mock-generator/runtime — TS / Vitest / Node 20
+plugin/                 # smithy-mock-generator-plugin — Kotlin / Gradle / JDK 17
+examples/
+  user-mock/            # canned end-to-end example (run in CI)
+  superposition-mock/   # real-world stress test against juspay/superposition
+docs/superpowers/       # design spec + implementation plans
+flake.nix · justfile    # dev shell + task runner
+.github/workflows/ci.yml
 ```
 
 ## The custom `@mock#stateful` trait
@@ -168,21 +139,38 @@ The validator checks that any `error: <shapeId>` reference in the runtime config
 
 ## Development
 
+**With Nix** — `flake.nix` pins Node 20, JDK 17, Gradle, and just:
+
 ```bash
-# Runtime — TypeScript, Vitest, Node 20+
-cd runtime
-npm install && npx tsc --noEmit && npx vitest run
+nix develop                 # drops you in the dev shell
+just test                   # full local check: typecheck + runtime + plugin + e2e
+just --list                 # top-level recipes
+just runtime::test          # subproject-specific (also: `cd runtime && just test`)
+just plugin::jar
+```
 
-# Plugin — Kotlin, Gradle, JDK 17+
-cd plugin
-./gradlew test               # unit + golden tests
-./gradlew jar                # publishable artifact
+For **automatic activation** on `cd`, install [direnv](https://direnv.net) + [nix-direnv](https://github.com/nix-community/nix-direnv) and run `direnv allow` once — `.envrc` is committed.
 
-# End-to-end — runs everything together
+Each subproject (`runtime/`, `plugin/`) has its own `justfile` and `README.md` and is independently runnable; the root `justfile` composes them via `mod`.
+
+**Without Nix** — bootstrap node + jdk + just via your OS package manager:
+
+```bash
+bash scripts/install-deps.sh        # or: just install-deps  (once `just` is on PATH)
+just test
+```
+
+The script handles macOS (Homebrew), Debian/Ubuntu (apt + NodeSource), Fedora (dnf), Arch (pacman). On other systems it prints manual install instructions.
+
+Long form (no `just`):
+
+```bash
+cd runtime && npm install && npx tsc --noEmit && npx vitest run
+cd plugin && ./gradlew test
 bash examples/user-mock/e2e/run-e2e.sh
 ```
 
-CI runs all three on every push to `main` and every PR. See `.github/workflows/ci.yml`.
+CI runs the same matrix (runtime + plugin + e2e) on every push to `main` and every PR. See `.github/workflows/ci.yml`.
 
 ## Non-goals (current cut)
 
