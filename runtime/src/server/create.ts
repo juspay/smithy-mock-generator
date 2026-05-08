@@ -9,12 +9,14 @@ import { IdempotencyCache } from '../state/idempotency';
 import { registerOperationRoute } from './routes';
 import { buildAdminServer } from './admin';
 import { loadSeed, writeSnapshot } from './persistence';
+import { watchConfig, type ConfigWatcher } from '../config/watch';
 import type { RuntimeContext } from '../middleware/types';
 
 export interface MockServerOptions {
   shapes: ShapeTable;
   operations: OperationDescriptor[];
   config: MockConfig;
+  configPath?: string;
 }
 
 export interface MockServer {
@@ -47,6 +49,19 @@ export function createMockServer(opts: MockServerOptions): MockServer {
 
   const adminApp = opts.config.admin.enabled ? buildAdminServer(context) : undefined;
 
+  let watcher: ConfigWatcher | undefined;
+  if (opts.config.server.hotReload && opts.configPath) {
+    watcher = watchConfig(opts.configPath);
+    watcher.on('change', (newCfg) => {
+      context.config = newCfg;
+      context.overrides.reseed(newCfg);
+      context.scenarios.updateConfig(newCfg);
+    });
+    watcher.on('error', (err) => {
+      fastify.log.warn({ err: err.message }, 'config reload failed');
+    });
+  }
+
   return {
     fastify,
     context,
@@ -63,6 +78,7 @@ export function createMockServer(opts: MockServerOptions): MockServer {
       },
     } : {}),
     async close() {
+      if (watcher) await watcher.close();
       writeSnapshot(opts.config.state.snapshot, context.state);
       if (adminApp) await adminApp.close();
       await fastify.close();
