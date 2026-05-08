@@ -29,6 +29,7 @@ function walk(shapeId: ShapeId, value: unknown, shapes: ShapeTable, path: string
     case 'boolean':      if (typeof value !== 'boolean') errs.push({ path, message: `type: expected boolean` }); return;
     case 'timestamp':    return validateTimestamp(value, path, errs);
     case 'blob':         if (typeof value !== 'string') errs.push({ path, message: 'type: expected base64 string' }); return;
+    case 'document':     return;  // Document accepts any JSON value; no structural constraint.
     case 'enum':         return validateEnum(value, path, shape, errs);
     case 'list':         return validateList(value, path, shape, traits, shapes, errs);
     case 'map':          return validateMap(value, path, shape, traits, shapes, errs);

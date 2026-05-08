@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "sources": ["../../../superposition/smithy/models"],
+  "plugins": {
+    "mock-server": {
+      "service": "io.superposition#Superposition",
+      "packageName": "@example/superposition-mock",
+      "packageVersion": "0.0.1",
+      "runtimeReference": "file:./runtime.tgz"
+    }
+  }
+}
