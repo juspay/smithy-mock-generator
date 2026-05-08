@@ -50,7 +50,7 @@ export type MapDescriptor = {
 };
 
 export type SimpleDescriptor = {
-  kind: 'string' | 'integer' | 'long' | 'float' | 'double' | 'boolean' | 'timestamp' | 'blob';
+  kind: 'string' | 'integer' | 'long' | 'float' | 'double' | 'boolean' | 'timestamp' | 'blob' | 'document';
 };
 
 export type ShapeDescriptor =

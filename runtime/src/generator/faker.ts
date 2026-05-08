@@ -24,6 +24,7 @@ export function generateValue(
     case 'boolean':      return rng.bool();
     case 'timestamp':    return new Date(1700000000000 + rng.intRange(0, 365 * 86400 * 1000)).toISOString();
     case 'blob':         return Buffer.from(genString({ length: { min: 4, max: 16 } }, rng), 'utf8').toString('base64');
+    case 'document':     return {};  // Document is opaque JSON; emit an empty object.
     case 'enum':         return rng.pick((shape as EnumDescriptor).members);
     case 'list':         return genList(shape as ListDescriptor, shapes, rng, traits, depth);
     case 'map':          return genMap(shape as MapDescriptor, shapes, rng, traits, depth);
