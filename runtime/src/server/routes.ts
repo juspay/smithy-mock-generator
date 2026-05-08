@@ -11,6 +11,7 @@ import { handleCreate, handleRead, handleUpdate, handleDelete, handleList, handl
 import { validationException, notFound, conflict, resolveModeledError } from '../errors/synthesized';
 import { formatModeledError, formatSynthesizedError, type ErrorEnvelope } from '../errors/envelope';
 import { Rng } from '../generator/rng';
+import { canonicalJson } from '../util/canonicalJson';
 
 export function registerOperationRoute(server: FastifyInstance, op: OperationDescriptor, ctx: RuntimeContext): void {
   const path = smithyUriToFastifyPath(op.http.uri);
@@ -54,7 +55,7 @@ async function handleRequest(op: OperationDescriptor, ctx: RuntimeContext, req: 
   const override = resolveOverride(ctx.overrides, ctx.config, op.id, scenario);
 
   if (override.failureRate > 0) {
-    const requestKey = `${op.id}|${JSON.stringify(parsed.input)}`;
+    const requestKey = `${op.id}|${canonicalJson(parsed.input)}`;
     if (new Rng((ctx.config.state.randomSeed ^ hash(requestKey)) >>> 0).next() < override.failureRate) {
       const envelope = buildOverrideError(op, override, ctx);
       await applyLatency(override.latencyMs);
@@ -83,7 +84,7 @@ async function handleRequest(op: OperationDescriptor, ctx: RuntimeContext, req: 
   } else {
     body = synthesize(op, ctx.shapes, {
       seed: ctx.config.state.randomSeed,
-      requestKey: `${op.id}|${JSON.stringify(parsed.input)}`,
+      requestKey: `${op.id}|${canonicalJson(parsed.input)}`,
     });
   }
 
