@@ -275,3 +275,90 @@ describe('wrap (output member discovery)', () => {
     expect(wrapped).toEqual({ fooId: 'x' });
   });
 });
+
+describe('handleCreate with output-as-resource-representation (Pattern B)', () => {
+  // Resource shape carrying just identifiers (synthesized by the plugin).
+  // The output is the rich "ContextResponse"-style structure with required
+  // fields not present in the input — created_at, override, weight, etc.
+  const sepShapes: ShapeTable = {
+    'smithy.api#String': { kind: 'string' },
+    'smithy.api#Integer': { kind: 'integer' },
+    'example#Resource': {
+      kind: 'structure',
+      members: {
+        id: { target: 'smithy.api#String', traits: { required: true, resourceIdentifier: 'id' } },
+      },
+    },
+    'example#CreateInput': {
+      kind: 'structure',
+      members: {
+        name: { target: 'smithy.api#String', traits: { required: true } },
+      },
+    },
+    'example#ResourceResponse': {
+      kind: 'structure',
+      members: {
+        id: { target: 'smithy.api#String', traits: { required: true } },
+        name: { target: 'smithy.api#String', traits: { required: true } },
+        weight: { target: 'smithy.api#Integer', traits: { required: true, range: { min: 0, max: 100 } } },
+        created_at: { target: 'smithy.api#String', traits: { required: true } },
+      },
+    },
+  };
+
+  const opCreate: OperationDescriptor = {
+    id: 'example#Create',
+    input: 'example#CreateInput',
+    output: 'example#ResourceResponse',
+    errors: [],
+    http: { method: 'POST', uri: '/things', code: 200 },
+    resource: 'example#Resource',
+    lifecycle: 'create',
+  };
+
+  it('synthesizes missing required output fields and returns them in the body', () => {
+    const store = new StateStore();
+    const r = handleCreate(opCreate, sepShapes, store, { name: 'Alice' });
+    expect(r.kind).toBe('ok');
+    if (r.kind !== 'ok') return;
+
+    const body = r.body as Record<string, unknown>;
+    expect(body.name).toBe('Alice');
+    expect(typeof body.id).toBe('string');                // generated
+    expect(typeof body.weight).toBe('number');            // synthesized
+    expect(body.weight).toBeGreaterThanOrEqual(0);
+    expect(body.weight).toBeLessThanOrEqual(100);
+    expect(typeof body.created_at).toBe('string');        // synthesized
+    expect(Object.keys(body).sort()).toEqual(['created_at', 'id', 'name', 'weight']);
+  });
+
+  it('persisted record matches the response body so subsequent reads are stable', () => {
+    const store = new StateStore();
+    const created = handleCreate(opCreate, sepShapes, store, { name: 'Bob' });
+    if (created.kind !== 'ok') throw new Error('create failed');
+    const createdBody = created.body as Record<string, unknown>;
+
+    const opRead: OperationDescriptor = {
+      id: 'example#Read',
+      input: 'example#ReadInput',
+      output: 'example#ResourceResponse',
+      errors: [],
+      http: { method: 'GET', uri: '/things/{id}', code: 200 },
+      resource: 'example#Resource',
+      lifecycle: 'read',
+    };
+    const readShapes: ShapeTable = {
+      ...sepShapes,
+      'example#ReadInput': {
+        kind: 'structure',
+        members: {
+          id: { target: 'smithy.api#String', traits: { required: true, resourceIdentifier: 'id' } },
+        },
+      },
+    };
+
+    const got = handleRead(opRead, readShapes, store, { id: createdBody.id });
+    if (got.kind !== 'ok') throw new Error('read failed');
+    expect(got.body).toEqual(createdBody);
+  });
+});
