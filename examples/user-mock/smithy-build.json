@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "sources": ["model"],
+  "plugins": {
+    "mock-server": {
+      "service": "example#Svc",
+      "packageName": "@example/user-mock",
+      "packageVersion": "0.0.1",
+      "runtimeReference": "file:./runtime.tgz"
+    }
+  }
+}
