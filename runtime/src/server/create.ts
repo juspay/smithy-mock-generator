@@ -7,6 +7,7 @@ import { ScenarioManager } from '../scenarios/manager';
 import { StateStore } from '../state/store';
 import { IdempotencyCache } from '../state/idempotency';
 import { registerOperationRoute } from './routes';
+import { buildAdminServer } from './admin';
 import type { RuntimeContext } from '../middleware/types';
 
 export interface MockServerOptions {
@@ -19,6 +20,7 @@ export interface MockServer {
   fastify: FastifyInstance;
   context: RuntimeContext;
   listen(port?: number, host?: string): Promise<{ port: number; host: string }>;
+  listenAdmin?: (port?: number, host?: string) => Promise<{ port: number; host: string }>;
   close(): Promise<void>;
 }
 
@@ -40,6 +42,8 @@ export function createMockServer(opts: MockServerOptions): MockServer {
 
   for (const op of opts.operations) registerOperationRoute(fastify, op, context);
 
+  const adminApp = opts.config.admin.enabled ? buildAdminServer(context) : undefined;
+
   return {
     fastify,
     context,
@@ -48,6 +52,16 @@ export function createMockServer(opts: MockServerOptions): MockServer {
       const url = new URL(address);
       return { port: Number(url.port), host: url.hostname };
     },
-    async close() { await fastify.close(); },
+    ...(adminApp ? {
+      listenAdmin: async (port?: number, host?: string) => {
+        const address = await adminApp.listen({ port: port ?? opts.config.admin.port, host: host ?? opts.config.admin.host });
+        const url = new URL(address);
+        return { port: Number(url.port), host: url.hostname };
+      },
+    } : {}),
+    async close() {
+      if (adminApp) await adminApp.close();
+      await fastify.close();
+    },
   };
 }

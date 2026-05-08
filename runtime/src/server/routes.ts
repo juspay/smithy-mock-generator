@@ -63,7 +63,7 @@ async function handleRequest(op: OperationDescriptor, ctx: RuntimeContext, req: 
   }
 
   if (override.error || override.body !== undefined || override.status !== undefined) {
-    if (override.error || (override.status !== undefined && override.status >= 400)) {
+    if (override.error || (override.status !== undefined && override.status >= 400 && override.body === undefined)) {
       const envelope = buildOverrideError(op, override, ctx);
       await applyLatency(override.latencyMs);
       return send(reply, envelope);
