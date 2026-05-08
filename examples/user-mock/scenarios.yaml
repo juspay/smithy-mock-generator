@@ -1,0 +1,13 @@
+# Used by the e2e orchestration script as documentation. The actual scenarios
+# are installed via the admin API at test time; the runtime supports both.
+scenarios:
+  flaky:
+    defaults: { latencyMs: 0 }
+    operations:
+      example#GetUser:
+        failureRate: 1.0
+        onFailure: { status: 503, body: { code: "Unavailable" } }
+  user-not-found:
+    operations:
+      example#GetUser:
+        error: example#NotFound
