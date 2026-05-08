@@ -48,6 +48,17 @@ publishing {
     publications {
         register<MavenPublication>("maven") {
             from(components["java"])
+            pom {
+                name.set("smithy-mock-generator-plugin")
+                description.set("Smithy build plugin that generates a runnable TypeScript mock server.")
+                url.set("https://github.com/juspay/smithy-mock-generator")
+                licenses {
+                    license {
+                        name.set("The Apache License, Version 2.0")
+                        url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
+                    }
+                }
+            }
         }
     }
 }
